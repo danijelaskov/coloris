@@ -19,7 +19,14 @@
 package askov.schoolprojects.cg.coloris.sprites;
 
 import javafx.scene.paint.Color;
-
+import javafx.scene.shape.Line;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.scene.Group;
+import javafx.scene.effect.BlurType;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.GaussianBlur;
+import javafx.util.Duration;
 /**
  *
  * @author Danijel Askov
@@ -40,15 +47,45 @@ public class Well extends Frame {
         int markerIndex = (int)((((RELATIVE_WELL_HEIGHT - 1) * squareMatrixHeight + (2.0 / 3.0) * Block.DEFAULT_NUM_SQUARES * (squareMatrixHeight / SquareMatrix.DEFAULT_NUM_ROWS)) / (RELATIVE_WELL_HEIGHT * squareMatrixHeight)) * NUM_SEGMENTS);
         segmentsLeft[markerIndex].setFillType(FillType.YELLOW);
         segmentsRight[markerIndex].setFillType(FillType.YELLOW_INVERTED);
-        
+
         squareMatrix = new SquareMatrix(squareMatrixWidth, squareMatrixHeight);
         fallingBlock = new Block(squareMatrixWidth / squareMatrix.getNumColumns(), squareMatrixWidth / squareMatrix.getNumColumns());
-        
+
         squareMatrix.setTranslateX(super.getBorderSize());
         squareMatrix.setTranslateY(super.getBorderSize() + (RELATIVE_WELL_HEIGHT - 1) * squareMatrixHeight);
-        
-        super.getChildren().addAll(squareMatrix, fallingBlock);
+
+        // Linha neon do limite dos blocos
+        double markerSegmentHeight = (RELATIVE_WELL_HEIGHT * squareMatrixHeight) / NUM_SEGMENTS;
+        double limitY = super.getBorderSize() + markerIndex * markerSegmentHeight + markerSegmentHeight / 2;
+        double lineStartX = super.getBorderSize();
+        double lineEndX = super.getBorderSize() + squareMatrixWidth;
+
+        // Brilho: linha larga, translúcida e borrada
+        Line glow = new Line(lineStartX, limitY, lineEndX, limitY);
+        glow.setStroke(Color.web("0xFFEE00", 0.6));
+        glow.setStrokeWidth(7);
+        glow.setEffect(new GaussianBlur(8));
+
+        // Núcleo: fio fino e claro, com halo
+        Line core = new Line(lineStartX, limitY, lineEndX, limitY);
+        core.setStroke(Color.web("0xFFFFCC"));
+        core.setStrokeWidth(1.5);
+        core.setEffect(new DropShadow(BlurType.GAUSSIAN, Color.web("0xFFEE00"), 10, 0.6, 0, 0));
+
+        Group limitLine = new Group(glow, core);
+        limitLine.setMouseTransparent(true);
+
+        // Pulsação leve, como um fio de energia
+        FadeTransition pulse = new FadeTransition(Duration.seconds(0.8), limitLine);
+        pulse.setFromValue(1.0);
+        pulse.setToValue(0.55);
+        pulse.setCycleCount(Animation.INDEFINITE);
+        pulse.setAutoReverse(true);
+        pulse.play();
+
+        super.getChildren().addAll(squareMatrix, fallingBlock, limitLine);
     }
+
     
     public SquareMatrix getSquareMatrix() {
         return squareMatrix;
