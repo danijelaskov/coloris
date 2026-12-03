@@ -39,9 +39,13 @@ public class SquareMatrix extends Sprite {
     private final double squareHeight;
     private final int blockSize;
 
+    // Quantidade de linhas do topo que, se ocupadas, terminam o jogo (a "linha limite")
+    private int overflowRows;
+
     public SquareMatrix(double width, double height, int numRows, int numColumns, int blockSize) {
         this.numRows = numRows + (this.blockSize = blockSize);
         this.numColumns = numColumns;
+        this.overflowRows = blockSize;
 
         squareWidth = (this.width = width) / numColumns;
         squareHeight = (this.height = height) / this.numRows;
@@ -81,11 +85,11 @@ public class SquareMatrix extends Sprite {
     public double getHeight() {
         return height;
     }
-    
+
     public int getNumRows() {
         return numRows;
     }
-    
+
     public int getNumColumns() {
         return numColumns;
     }
@@ -106,9 +110,18 @@ public class SquareMatrix extends Sprite {
             squares[row++][column].absorbColorFrom(block.getSquare(i));
         }
     }
-    
+
+    public int getOverflowRows() {
+        return overflowRows;
+    }
+
+    /** Define quantas linhas do topo formam a zona de fim de jogo. */
+    public void setOverflowRows(int overflowRows) {
+        this.overflowRows = Math.max(1, Math.min(overflowRows, numRows - 1));
+    }
+
     public boolean isColumnOverflow() {
-        for (int i = 0; i < blockSize; i++) {
+        for (int i = 0; i < overflowRows; i++) {
             for (int j = 0; j < numColumns; j++) {
                 if (squares[i][j].getSquareColor() != Square.SquareColor.NULL) {
                     return true;
