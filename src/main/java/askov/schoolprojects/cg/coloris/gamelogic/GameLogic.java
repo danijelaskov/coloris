@@ -42,6 +42,12 @@ public class GameLogic {
     // Meta de pontos de cada nível: nível 1 = 30, nível 2 = 50, nível 3 = 80
     private static final int[] LEVEL_TARGET_SCORES = {30, 50, 80};
     private static final int MAX_LEVEL = LEVEL_TARGET_SCORES.length;
+    // Quantidade de casas da mesma cor seguidas para destruir: nível 1 = 3, nível 2 = 4, nível 3 = 5
+    private static final int BASE_SEQUENCE_LENGTH = 3;
+    // Quantas casas destruídas de uma vez (além da sequência) removem a linha de baixo
+    private static final int BOTTOM_ROW_BONUS = 2;
+    // Linhas do topo que terminam o jogo no nível 1; sobe uma por nível (nível 1 = 1, nível 2 = 2, nível 3 = 3)
+    private static final int BASE_OVERFLOW_ROWS = 1;
 
     private final SquareMatrix squareMatrix;
     private final List<Square> topBlocks = new ArrayList<>();
@@ -68,6 +74,7 @@ public class GameLogic {
         this.nextBlock = nextBlock;
         this.score = score;
         this.level = level;
+        applyLevelDifficulty();
 
         fallingBlockColumn = squareMatrix.getNumColumns() / 2;
 
@@ -140,6 +147,12 @@ public class GameLogic {
         if (topBlock != null && fallingBlockY + CRITICAL_DISTANCE >= squareMatrix.getTranslateY() + topBlock.getTranslateY()) {
             fallingBlockRow = topBlockRows.get(fallingBlockColumn) - fallingBlock.getNumSquares();
 
+            if (fallingBlockRow < 0) {
+                // A pilha chegou ao topo: não há espaço para o bloco pousar
+                gameOver = true;
+                return;
+            }
+
             topBlocks.remove(fallingBlockColumn);
             topBlockRows.remove(fallingBlockColumn);
 
@@ -181,6 +194,7 @@ public class GameLogic {
 
     public void destroyAdjacentSquares() {
         List<Square> adjacentSquares = new ArrayList<>();
+        int requiredLength = requiredSequenceLength();
 
         for (int i = 0; i < squareMatrix.getNumRows(); i++) {
             for (int j = 0; j < squareMatrix.getNumColumns(); j++) {
@@ -202,7 +216,7 @@ public class GameLogic {
                     k++;
                 }
 
-                if (numAdjacentSquares > 2) {
+                if (numAdjacentSquares >= requiredLength) {
                     for (k = j; k < j + numAdjacentSquares; k++) {
                         Square adjacentSquare = squareMatrix.getSquare(i, k);
                         if (!adjacentSquares.contains(adjacentSquare)) {
@@ -225,7 +239,7 @@ public class GameLogic {
                     k++;
                 }
 
-                if (numAdjacentSquares > 2) {
+                if (numAdjacentSquares >= requiredLength) {
                     for (k = i; k < i + numAdjacentSquares; k++) {
                         Square adjacentSquare = squareMatrix.getSquare(k, j);
                         if (!adjacentSquares.contains(adjacentSquare)) {
@@ -254,11 +268,14 @@ public class GameLogic {
 
             squareDestruction = true;
         } else {
+            if (gameOver) {
+                return; // já terminou (ex.: bloco sem espaço para pousar)
+            }
             if (targetScoreReached()) {
                 clearWellAndRestart();
             } else if (squareMatrix.isColumnOverflow()) {
                 gameOver = true;
-            } else if (numDestroyedSquares >= 5) {
+            } else if (numDestroyedSquares >= requiredLength + BOTTOM_ROW_BONUS) {
                 removeBottomRow();
             } else {
                 squareDestruction = false;
@@ -385,7 +402,22 @@ public class GameLogic {
             score.setValue(0);
             level.setValue(level.getValue() + 1);
         }
+        applyLevelDifficulty();
         squareDestruction = false;
+    }
+
+    private int currentLevelIndex() {
+        return Math.min(Math.max(level.getValue(), 1), MAX_LEVEL) - 1;
+    }
+
+    /** Tamanho da sequência de casas iguais exigida no nível atual. */
+    private int requiredSequenceLength() {
+        return BASE_SEQUENCE_LENGTH + currentLevelIndex();
+    }
+
+    /** A linha limite começa alta e desce uma linha a cada nível, deixando menos espaço no poço. */
+    private void applyLevelDifficulty() {
+        squareMatrix.setOverflowRows(BASE_OVERFLOW_ROWS + currentLevelIndex());
     }
 
     private int currentTargetScore() {
